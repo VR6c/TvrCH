@@ -1,0 +1,28 @@
+name: Build Windows
+
+# Manual run: builds the Windows installer and uploads it as a workflow artifact (no release is published).
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npx electron-vite build
+      - run: npx electron-builder --win --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tvr-mashup-studio-windows
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/latest.yml
