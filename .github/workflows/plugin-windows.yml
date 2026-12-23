@@ -27,15 +27,11 @@ jobs:
       - name: Build standalone exe
         run: cargo build --release --features standalone --bin tvr_mashup_player_standalone
 
+      # Upload the parent folder so the .vst3 / .clap bundle folders keep their names.
       - uses: actions/upload-artifact@v4
         with:
-          name: tvr-mashup-player-windows-vst3
-          path: plugin/target/bundled/tvr_mashup_player.vst3
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tvr-mashup-player-windows-clap
-          path: plugin/target/bundled/tvr_mashup_player.clap
+          name: tvr-mashup-player-windows
+          path: plugin/target/bundled
 
       - uses: actions/upload-artifact@v4
         with:
