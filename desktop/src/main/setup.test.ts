@@ -44,9 +44,9 @@ describe('python discovery', () => {
   it('puts TVR_PYTHON first, then Homebrew and system locations, newest python first', () => {
     const c = pythonCandidates({ TVR_PYTHON: '/mine/python' })
     expect(c[0]).toBe('/mine/python')
-    expect(c.indexOf('/opt/homebrew/bin/python3.13')).toBeLessThan(c.indexOf('/opt/homebrew/bin/python3.11'))
-    expect(c).toContain('/usr/local/bin/python3')
-    expect(pythonCandidates({})[0]).toMatch(/^\/opt\/homebrew/)
+    expect(c.indexOf(join('/opt/homebrew/bin', 'python3.13'))).toBeLessThan(c.indexOf(join('/opt/homebrew/bin', 'python3.11')))
+    expect(c).toContain(join('/usr/local/bin', 'python3'))
+    expect(pythonCandidates({})[0]).toBe(join('/opt/homebrew/bin', 'python3.13'))
   })
   it('on Windows looks in the python.org install folders, not Unix paths', () => {
     const c = pythonCandidates({ TVR_PYTHON: 'C:\\mine\\python.exe', LOCALAPPDATA: '/u/AppData/Local' }, 'win32')
@@ -69,7 +69,7 @@ describe('python discovery', () => {
     expect(await findPython([bad], async () => ({ code: 1, tail: 'Python 3.12.0' }))).toBeNull()
   })
   it('builds platform paths and pip commands', () => {
-    expect(venvPython('/v', 'darwin')).toBe('/v/bin/python')
+    expect(venvPython('/v', 'darwin')).toBe(join('/v', 'bin', 'python'))
     expect(venvPython('C:\\v', 'win32')).toMatch(/Scripts[\\/]python\.exe$/)
     expect(pipArgs('/b', ['analysis', 'stems']).slice(-1)).toEqual(['/b[analysis,stems]'])
     expect(pipArgs('/b', []).slice(-1)).toEqual(['/b'])
