@@ -42,11 +42,11 @@ describe('python discovery', () => {
     expect(isSupported(null)).toBe(false)
   })
   it('puts TVR_PYTHON first, then Homebrew and system locations, newest python first', () => {
-    const c = pythonCandidates({ TVR_PYTHON: '/mine/python' })
+    const c = pythonCandidates({ TVR_PYTHON: '/mine/python' }, 'darwin')
     expect(c[0]).toBe('/mine/python')
     expect(c.indexOf(join('/opt/homebrew/bin', 'python3.13'))).toBeLessThan(c.indexOf(join('/opt/homebrew/bin', 'python3.11')))
     expect(c).toContain(join('/usr/local/bin', 'python3'))
-    expect(pythonCandidates({})[0]).toBe(join('/opt/homebrew/bin', 'python3.13'))
+    expect(pythonCandidates({}, 'darwin')[0]).toBe(join('/opt/homebrew/bin', 'python3.13'))
   })
   it('on Windows looks in the python.org install folders, not Unix paths', () => {
     const c = pythonCandidates({ TVR_PYTHON: 'C:\\mine\\python.exe', LOCALAPPDATA: '/u/AppData/Local' }, 'win32')
