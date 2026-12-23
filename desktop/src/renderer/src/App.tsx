@@ -84,15 +84,15 @@ export default function App(): JSX.Element {
 
   const noDrag = { WebkitAppRegion: 'no-drag' } as React.CSSProperties
 
-  // Below lg only one pane shows at a time; from lg up library / main / jobs sit side by side.
+  // Below md only one pane shows at a time; from md up the library rail and main pane sit side by side.
   const pane = (v: View, desktop: string): string => `${view === v ? 'flex' : 'hidden'} ${desktop}`
   const showMain = view === 'track' || view === 'mashup' || view === 'chords'
 
   return (
-    <div className="h-full grid grid-rows-[48px_1fr_auto] lg:grid-rows-[48px_1fr] lg:grid-cols-[var(--lib-w)_minmax(0,1fr)]" style={{ '--lib-w': `${lib.size}px` } as React.CSSProperties}>
-      <header className="lg:col-span-2 flex items-center gap-3 sm:gap-4 pl-[76px] pr-3 sm:pr-4 bg-panel/80 backdrop-blur border-b border-edge" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
+    <div className="h-full grid grid-rows-[48px_1fr_auto] md:grid-rows-[48px_1fr] md:grid-cols-[var(--lib-w)_minmax(0,1fr)]" style={{ '--lib-w': `${lib.size}px` } as React.CSSProperties}>
+      <header className="md:col-span-2 flex items-center gap-3 sm:gap-4 pl-[76px] pr-3 sm:pr-4 bg-panel/80 backdrop-blur border-b border-edge" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
         <div className="font-semibold tracking-tight whitespace-nowrap">TVR<span className="text-accent">·</span>Mashup <span className="hidden sm:inline text-mute font-normal">Studio</span></div>
-        <nav aria-label="Workspace" className="hidden lg:flex p-0.5 gap-0.5 rounded-lg bg-sunken" style={noDrag}>
+        <nav aria-label="Workspace" className="hidden md:flex p-0.5 gap-0.5 rounded-lg bg-sunken" style={noDrag}>
           {(['track', 'mashup', 'chords'] as const).map((t) => (
             <button key={t} aria-pressed={view === t}
               data-tour={`nav-${t}`}
@@ -113,12 +113,12 @@ export default function App(): JSX.Element {
         <span className={`w-2 h-2 rounded-full transition-colors ${live ? 'bg-ok pulse-live' : 'bg-hot'}`} role="img" aria-label={live ? 'Live progress connected' : 'Reconnecting'} title={live ? 'Live progress connected' : 'Reconnecting…'} />
       </header>
 
-      <aside className={`${pane('library', 'lg:flex')} relative flex-col min-h-0 overflow-hidden lg:border-r border-edge bg-panel/50 lg:row-start-2 lg:col-start-1`} aria-label="Library" data-tour="library">
+      <aside className={`${pane('library', 'md:flex')} relative flex-col min-h-0 overflow-hidden md:border-r border-edge bg-panel/50 md:row-start-2 md:col-start-1`} aria-label="Library" data-tour="library">
         <Library onPick={() => setView((v) => (v === 'library' ? 'track' : v))} />
-        <div className="hidden lg:block"><ResizeHandle edge="right" label="Resize library" value={lib.size} min={200} max={480} onChange={lib.setSize} onReset={lib.reset} /></div>
+        <div className="hidden md:block"><ResizeHandle edge="right" label="Resize library" value={lib.size} min={200} max={480} onChange={lib.setSize} onReset={lib.reset} /></div>
       </aside>
 
-      <main className={`${showMain ? 'block' : 'hidden'} lg:block lg:row-start-2 lg:col-start-2 min-h-0 min-w-0 overflow-y-auto p-3 sm:p-5 relative`}>
+      <main className={`${showMain ? 'block' : 'hidden'} md:block md:row-start-2 md:col-start-2 min-h-0 min-w-0 overflow-y-auto p-3 sm:p-5 xl:p-6 relative`}>
         <UpdateBanner />
         <InterruptedBanner />
         {error && (
@@ -127,7 +127,7 @@ export default function App(): JSX.Element {
             <button className="!py-0" onClick={() => setError(null)}>Dismiss</button>
           </div>
         )}
-        <div key={view} className="anim-rise mx-auto max-w-[1100px]">
+        <div key={view} className="anim-rise mx-auto max-w-[1100px] 2xl:max-w-[1320px]">
           {view === 'chords' ? <ChordStudio projectId={selected?.project_id ?? 'default'} name={selected?.title ?? 'chords'} /> : view !== 'mashup' ? (
             selected ? <TrackPanel key={selected.track_id} track={selected} /> : (
               <div className="text-mute text-center mt-24">
@@ -142,7 +142,7 @@ export default function App(): JSX.Element {
       {jobsOpen && (
         <div className="fixed inset-0 z-50">
           <div className="anim-fade absolute inset-0 bg-black/30" onClick={() => setJobsOpen(false)} aria-hidden="true" />
-          <aside role="dialog" aria-modal="true" aria-label="Jobs" style={{ '--drawer-w': `${jobsPane.size}px` } as React.CSSProperties} className="anim-drawer absolute right-0 top-0 bottom-0 w-full sm:w-[var(--drawer-w)] flex flex-col bg-bg border-l border-edge shadow-pop">
+          <aside role="dialog" aria-modal="true" aria-label="Jobs" style={{ '--drawer-w': `${jobsPane.size}px` } as React.CSSProperties} className="anim-drawer absolute right-0 top-0 bottom-0 w-full sm:w-[var(--drawer-w)] max-w-full flex flex-col bg-bg border-l border-edge shadow-pop">
             <div className="hidden sm:block"><ResizeHandle edge="left" label="Resize jobs panel" value={jobsPane.size} min={280} max={720} onChange={jobsPane.setSize} onReset={jobsPane.reset} /></div>
             <div className="flex items-center px-4 py-3 border-b border-edge">
               <div className="label flex-1">Jobs{active ? ` · ${active} running` : ''}</div>
@@ -159,7 +159,7 @@ export default function App(): JSX.Element {
       {settingsOpen && (
         <div className="fixed inset-0 z-50">
           <div className="anim-fade absolute inset-0 bg-black/30" onClick={() => setSettingsOpen(false)} aria-hidden="true" />
-          <aside role="dialog" aria-modal="true" aria-label="Settings" style={{ '--drawer-w': `${settingsPane.size}px` } as React.CSSProperties} className="anim-drawer absolute right-0 top-0 bottom-0 w-full sm:w-[var(--drawer-w)] flex flex-col bg-bg border-l border-edge shadow-pop">
+          <aside role="dialog" aria-modal="true" aria-label="Settings" style={{ '--drawer-w': `${settingsPane.size}px` } as React.CSSProperties} className="anim-drawer absolute right-0 top-0 bottom-0 w-full sm:w-[var(--drawer-w)] max-w-full flex flex-col bg-bg border-l border-edge shadow-pop">
             <div className="hidden sm:block"><ResizeHandle edge="left" label="Resize settings panel" value={settingsPane.size} min={320} max={760} onChange={settingsPane.setSize} onReset={settingsPane.reset} /></div>
             <div className="flex items-center px-4 py-3 border-b border-edge">
               <div className="label flex-1">Settings</div>
@@ -170,7 +170,7 @@ export default function App(): JSX.Element {
         </div>
       )}
 
-      <nav aria-label="Sections" className="lg:hidden grid grid-cols-4 border-t border-edge bg-panel pb-[env(safe-area-inset-bottom)]">
+      <nav aria-label="Sections" className="md:hidden grid grid-cols-4 border-t border-edge bg-panel pb-[env(safe-area-inset-bottom)]">
         {NAV.map((n) => (
           <button key={n.id} aria-current={view === n.id ? 'page' : undefined} onClick={() => setView(n.id)}
             className={`!rounded-none !border-0 !shadow-none !bg-transparent flex flex-col items-center gap-0.5 !py-2 text-[11px] ${view === n.id ? 'text-accent font-medium' : 'text-mute'}`}>

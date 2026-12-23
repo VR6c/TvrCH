@@ -81,7 +81,7 @@ export function TrackPanel({ track }: { track: Track }): JSX.Element {
         <span className="font-mono text-mute">peak {L.peak_dbfs} dBFS</span>
         {L.lufs !== null && <span className="font-mono text-mute">{L.lufs} LUFS</span>}
         {L.clipping && <span className="text-hot">⚠ {L.clipped_samples} clipped samples</span>}
-        <div className="flex-1 hidden md:block" />
+        <div className="flex-1 hidden min-[900px]:block" />
         <button className="inline-flex items-center gap-1.5" disabled={busy('analyze')} onClick={() => run(() => api.analyze(track.track_id))}>{busy('analyze') && <Spinner />}Analyze</button>
         <button className="primary inline-flex items-center gap-1.5" disabled={busy('separate')} onClick={() => run(() => api.separate(track.track_id))}>
           {busy('separate') && <Spinner />}{stems ? 'Re-run stems (cached)' : 'Separate stems'}
@@ -115,7 +115,7 @@ export function TrackPanel({ track }: { track: Track }): JSX.Element {
 
       <CueList cues={a?.cues ?? []} duration={track.metadata.duration_sec} onChange={(cues) => void patch({ cues })} />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 min-[900px]:grid-cols-2 gap-3">
         <div className="card space-y-3">
           <div className="label">Tempo</div>
           <div className="flex items-end gap-3">

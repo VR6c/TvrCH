@@ -110,10 +110,10 @@ export function Library({ onPick }: { onPick?: () => void }): JSX.Element {
             <Select value={sort} onChange={setSort} aria-label="Sort library" className="w-24"
               options={[{ value: 'added', label: 'Added' }, { value: 'name', label: 'Name' }, { value: 'bpm', label: 'BPM' }, { value: 'key', label: 'Key' }]} />
           </div>
-          <div className="flex gap-1.5 items-center text-[12px] text-mute">
+          <div className="flex flex-wrap gap-1.5 items-center text-[12px] text-mute">
             <input type="number" className="w-16" placeholder="BPM ≥" aria-label="Minimum BPM" value={bpmMin} onChange={(e) => setBpmMin(e.target.value)} />
             <input type="number" className="w-16" placeholder="BPM ≤" aria-label="Maximum BPM" value={bpmMax} onChange={(e) => setBpmMax(e.target.value)} />
-            <label className={`flex items-center gap-1 ml-auto ${canFit ? '' : 'opacity-50'}`}
+            <label className={`flex items-center gap-1 ml-auto whitespace-nowrap ${canFit ? '' : 'opacity-50'}`}
               title={canFit ? 'Show only tracks that mix well with the selected one, best first' : 'Select an analyzed track first'}>
               <input type="checkbox" disabled={!canFit} checked={fitsSelected && canFit} onChange={(e) => setFitsSelected(e.target.checked)} />
               Fits selected

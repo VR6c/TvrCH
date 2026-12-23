@@ -113,7 +113,7 @@ function createWindow(): void {
   const win = new BrowserWindow({
     width: 1400,
     height: 900,
-    minWidth: 1000,
+    minWidth: 800,
     minHeight: 640,
     backgroundColor: '#0e0f13',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',

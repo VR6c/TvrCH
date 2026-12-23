@@ -80,7 +80,7 @@ export function MidiPanel({ track }: { track: Track }): JSX.Element {
   return (
     <div className="card space-y-3">
       <div className="label">MIDI · chords &amp; Vinahouse bass</div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
+      <div className="grid grid-cols-2 min-[900px]:grid-cols-4 gap-3 items-end">
         <label className="space-y-1"><div className="label">BPM</div>
           <input type="number" className="w-full" value={bpm} onChange={(e) => setBpm(+e.target.value)} /></label>
         <label className="space-y-1"><div className="label">Bars</div>
@@ -124,7 +124,7 @@ export function MidiPanel({ track }: { track: Track }): JSX.Element {
           <input type="checkbox" checked={tempoMap} onChange={(e) => setTempoMap(e.target.checked)} />Follow the track's tempo changes
         </label>
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
+      <div className="grid grid-cols-2 min-[900px]:grid-cols-4 gap-3 items-end">
         <label className="space-y-1"><div className="label">Chord voicing</div>
           <Select className="w-full" aria-label="Chord voicing" value={voicing} onChange={setVoicing}
             options={[{ value: 'close', label: 'Close' }, { value: 'spread', label: 'Spread (open)' }, { value: 'drop2', label: 'Drop 2' }, { value: 'power', label: 'Power (root + 5th)' }]} /></label>
