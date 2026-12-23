@@ -1,14 +1,48 @@
+# Python
 .venv/
+venv/
 __pycache__/
 *.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Node / Electron
 node_modules/
 dist/
 out/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+
+# Rust
 target/
-.pytest_cache/
-*.egg-info/
-.DS_Store
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
 .claude/settings.local.json
+
+# Logs
+*.log
+logs/
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# App data (user projects, library, databases)
 projects/*
 !projects/.gitkeep
 data/
+*.sqlite
+*.sqlite3
+*.db
