@@ -21,11 +21,20 @@ export const isSupported = (v: [number, number] | null): boolean =>
   !!v && (v[0] > MIN_PYTHON[0] || (v[0] === MIN_PYTHON[0] && v[1] >= MIN_PYTHON[1]))
 
 /** Where a GUI app (which does not inherit the shell PATH) should look for Python, newest first. */
-export function pythonCandidates(env: NodeJS.ProcessEnv): string[] {
+export function pythonCandidates(env: NodeJS.ProcessEnv, platform: NodeJS.Platform = process.platform): string[] {
+  const mine = env.TVR_PYTHON ? [env.TVR_PYTHON] : []
+  if (platform === 'win32') {
+    // The python.org installer's default locations. The WindowsApps "python.exe" is a Store stub, so it is skipped.
+    const roots = [env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'Programs', 'Python'), env.ProgramFiles, env['ProgramFiles(x86)']].filter(Boolean) as string[]
+    return [...mine, ...roots.flatMap((r) => ['313', '312', '311'].map((v) => join(r, `Python${v}`, 'python.exe')))]
+  }
   const names = ['python3.13', 'python3.12', 'python3.11', 'python3']
   const dirs = ['/opt/homebrew/bin', '/usr/local/bin', '/Library/Frameworks/Python.framework/Versions/Current/bin', '/usr/bin']
-  return [...(env.TVR_PYTHON ? [env.TVR_PYTHON] : []), ...dirs.flatMap((d) => names.map((n) => join(d, n)))]
+  return [...mine, ...dirs.flatMap((d) => names.map((n) => join(d, n)))]
 }
+
+const installHint = (platform: NodeJS.Platform): string =>
+  platform === 'win32' ? 'for example from python.org, tick "Add python.exe to PATH"' : 'for example: brew install python@3.12'
 
 export async function findPython(candidates: string[], run: Runner, exists: (p: string) => boolean = existsSync): Promise<string | null> {
   for (const c of candidates) {
@@ -70,9 +79,9 @@ export async function ensureEnv(o: SetupOptions): Promise<string> {
   if (existsSync(py) && existsSync(ready)) return py
 
   if (!existsSync(py)) {
-    const sys = await findPython(o.candidates ?? pythonCandidates(o.env), o.run)
+    const sys = await findPython(o.candidates ?? pythonCandidates(o.env, o.platform), o.run)
     if (!sys) {
-      throw new SetupError(`Python ${MIN_PYTHON.join('.')} or newer is required. Install it (for example: brew install python@3.12) and reopen the app.`)
+      throw new SetupError(`Python ${MIN_PYTHON.join('.')} or newer is required. Install it (${installHint(o.platform ?? process.platform)}) and reopen the app.`)
     }
     o.log(`Creating a private Python environment with ${sys}…`)
     mkdirSync(dirname(venv), { recursive: true })

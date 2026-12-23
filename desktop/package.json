@@ -11,7 +11,9 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm test",
     "pack": "electron-vite build && electron-builder --dir",
-    "dist": "electron-vite build && electron-builder"
+    "dist": "electron-vite build && electron-builder",
+    "dist:win": "electron-vite build && electron-builder --win",
+    "dist:mac": "electron-vite build && electron-builder --mac"
   },
   "dependencies": {
     "@julusian/midi": "^3.9.0",
@@ -69,6 +71,27 @@
       "category": "public.app-category.music",
       "identity": null,
       "hardenedRuntime": false
-    }
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "VR6c",
+        "repo": "TvrCH"
+      }
+    ]
   }
 }

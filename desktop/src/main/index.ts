@@ -3,7 +3,7 @@ import { ChildProcess, spawn } from 'child_process'
 import { randomBytes } from 'crypto'
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'fs'
 import { createServer } from 'net'
-import { basename, dirname, join, resolve } from 'path'
+import { basename, delimiter, dirname, join, resolve } from 'path'
 import * as midiSync from './midiSync'
 import { ensureEnv, installStems, Runner, venvPython } from './setup'
 
@@ -31,9 +31,10 @@ const run: Runner = (cmd, args, onLine) => new Promise((res) => {
 
 /** A Finder-launched app does not inherit the shell PATH, so Homebrew's ffmpeg / rubberband would not be found. */
 function guiEnv(): NodeJS.ProcessEnv {
+  if (process.platform !== 'darwin') return process.env
   const extra = ['/opt/homebrew/bin', '/usr/local/bin']
-  const have = (process.env.PATH ?? '').split(':')
-  return { ...process.env, PATH: [...extra.filter((d) => !have.includes(d)), ...have].join(':') }
+  const have = (process.env.PATH ?? '').split(delimiter)
+  return { ...process.env, PATH: [...extra.filter((d) => !have.includes(d)), ...have].join(delimiter) }
 }
 
 const backendDir = (): string => (app.isPackaged ? join(process.resourcesPath, 'backend') : resolve(app.getAppPath(), '..', 'backend'))
@@ -82,7 +83,7 @@ function startSidecar(): Promise<SidecarInfo> {
         throw e
       }
     } else {
-      py = process.env.TVR_PYTHON ?? join(backend, '.venv', 'bin', 'python')
+      py = process.env.TVR_PYTHON ?? venvPython(join(backend, '.venv'))
       if (!existsSync(py)) throw new Error(`Python not found at ${py}. Set TVR_PYTHON or create backend/.venv`)
     }
     const port = await freePort()

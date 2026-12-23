@@ -48,6 +48,15 @@ describe('python discovery', () => {
     expect(c).toContain('/usr/local/bin/python3')
     expect(pythonCandidates({})[0]).toMatch(/^\/opt\/homebrew/)
   })
+  it('on Windows looks in the python.org install folders, not Unix paths', () => {
+    const c = pythonCandidates({ TVR_PYTHON: 'C:\\mine\\python.exe', LOCALAPPDATA: '/u/AppData/Local' }, 'win32')
+    expect(c[0]).toBe('C:\\mine\\python.exe')
+    expect(c[1]).toBe(join('/u/AppData/Local', 'Programs', 'Python', 'Python313', 'python.exe'))
+    expect(c.some((x) => x.includes('homebrew'))).toBe(false)
+  })
+  it('names the right way to install Python per platform', async () => {
+    await expect(ensureEnv(opts(fake().run, { platform: 'win32', candidates: [] }))).rejects.toThrow(/python\.org/)
+  })
   it('skips missing and too-old interpreters', async () => {
     const old = join(dir, 'old'), good = join(dir, 'good'), gone = join(dir, 'gone')
     writeFileSync(old, ''); writeFileSync(good, '')
