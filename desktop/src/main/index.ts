@@ -4,6 +4,7 @@ import { randomBytes } from 'crypto'
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'fs'
 import { createServer } from 'net'
 import { basename, delimiter, dirname, join, resolve } from 'path'
+import { startAutoUpdate } from './autoUpdate'
 import * as midiSync from './midiSync'
 import { ensureEnv, installStems, Runner, venvPython } from './setup'
 
@@ -307,6 +308,7 @@ app.whenReady().then(() => {
   info = startSidecar()
   info.catch(() => undefined) // surfaced to the renderer through sidecar:info
   createWindow()
+  startAutoUpdate({ packaged: app.isPackaged, log: (m) => console.log(`[updater] ${m}`) })
   app.on('activate', () => BrowserWindow.getAllWindows().length === 0 && createWindow())
 })
 

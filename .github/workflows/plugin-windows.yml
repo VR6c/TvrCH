@@ -1,0 +1,43 @@
+name: Plugin (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ['plugin/**', '.github/workflows/plugin-windows.yml']
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: plugin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: plugin
+
+      - name: Test
+        run: cargo test
+
+      - name: Bundle VST3 + CLAP
+        run: cargo xtask bundle tvr_mashup_player --release
+
+      - name: Build standalone exe
+        run: cargo build --release --features standalone --bin tvr_mashup_player_standalone
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tvr-mashup-player-windows-vst3
+          path: plugin/target/bundled/tvr_mashup_player.vst3
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tvr-mashup-player-windows-clap
+          path: plugin/target/bundled/tvr_mashup_player.clap
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tvr-mashup-player-windows-standalone
+          path: plugin/target/release/tvr_mashup_player_standalone.exe
