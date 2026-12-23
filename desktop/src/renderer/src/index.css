@@ -1,0 +1,79 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --bg: 246 245 241;
+  --panel: 255 255 255;
+  --sunken: 240 238 232;
+  --edge: 226 223 215;
+  --ink: 24 24 32;
+  --sub: 82 82 94;
+  --mute: 104 104 118;
+  --accent: 88 68 224;
+  --hot: 200 40 92;
+  --ok: 14 130 88;
+}
+
+html, body, #root { height: 100%; }
+body { @apply bg-bg text-ink antialiased select-none; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif; font-size: 13px; }
+h2 { letter-spacing: -0.01em; }
+
+input, select, textarea { @apply bg-panel border border-edge rounded-lg px-2.5 py-1 text-ink outline-none select-text transition-shadow; min-height: 30px; }
+input::placeholder, textarea::placeholder { @apply text-mute/70; }
+input:focus, select:focus, textarea:focus { @apply border-accent ring-2 ring-accent/20; }
+input[type='checkbox'], input[type='range'] { @apply p-0 min-h-0 border-0 ring-0 bg-transparent accent-accent; }
+input[type='checkbox'] { @apply w-4 h-4; }
+
+button { @apply rounded-lg px-3 py-1 border border-edge bg-panel text-ink shadow-[0_1px_1px_rgb(24_24_32/0.04)] hover:border-accent/60 hover:bg-accent/5 active:bg-accent/10 disabled:opacity-40 disabled:hover:border-edge disabled:hover:bg-panel disabled:shadow-none transition-colors; min-height: 30px; }
+button.primary { @apply bg-accent border-accent text-white shadow-[0_1px_2px_rgb(88_68_224/0.35)] hover:bg-accent/90 hover:border-accent active:bg-accent/80 disabled:hover:bg-accent disabled:hover:border-accent; }
+button.danger { @apply hover:border-hot hover:text-hot hover:bg-hot/5; }
+button:focus-visible, input:focus-visible, select:focus-visible { @apply outline-none ring-2 ring-accent/40; }
+
+.card { @apply bg-panel rounded-xl p-4 shadow-card; }
+.label { @apply text-[11px] font-medium uppercase tracking-wider text-mute; }
+
+@media (min-width: 1024px) {
+  button, input, select { min-height: 28px; }
+}
+
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@keyframes slide-in-right { from { transform: translateX(100%) } to { transform: none } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-6px) scale(0.98) } to { opacity: 1; transform: none } }
+@keyframes live-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--ok) / 0.5) } 50% { box-shadow: 0 0 0 5px rgb(var(--ok) / 0) } }
+@keyframes spin { to { transform: rotate(360deg) } }
+@keyframes slide-bar { 0% { transform: translateX(-100%) } 100% { transform: translateX(300%) } }
+@keyframes sheen { from { background-position: 200% 0 } to { background-position: -200% 0 } }
+
+.anim-fade { animation: fade-in 180ms ease-out backwards; }
+.anim-rise { animation: rise-in 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: var(--d, 0ms); }
+.anim-drawer { animation: slide-in-right 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.anim-drop { animation: drop-in 200ms ease-out backwards; }
+.spin { animation: spin 0.8s linear infinite; }
+.bar-indeterminate { animation: slide-bar 1.2s ease-in-out infinite; }
+.pulse-live { animation: live-pulse 2s ease-in-out infinite; }
+.bar-active { background-image: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.35) 50%, transparent 100%); background-size: 200% 100%; animation: sheen 1.6s linear infinite; background-color: rgb(var(--accent)); }
+
+button { transition-property: color, background-color, border-color, box-shadow, transform; transition-duration: 150ms; }
+button:active:not(:disabled) { transform: scale(0.97); }
+.card { transition: box-shadow 200ms ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: 14 15 19;
+  --panel: 24 25 31;
+  --sunken: 18 19 24;
+  --edge: 46 48 58;
+  --ink: 236 236 242;
+  --sub: 178 178 192;
+  --mute: 146 146 162;
+  --accent: 124 106 255;
+  --hot: 255 110 150;
+  --ok: 72 204 152;
+}

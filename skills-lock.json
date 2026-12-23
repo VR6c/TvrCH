@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "frontend-ui-engineering": {
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/frontend-ui-engineering/SKILL.md",
+      "computedHash": "8bf64bfebba76b796a02db2ca6c68a8c93187f736db6bc9333aeaebbc6cb395f"
+    }
+  }
+}

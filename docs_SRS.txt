@@ -1,0 +1,245 @@
+SOFTWARE REQUIREMENTS SPECIFICATION (SRS)
+MIDI / Vinahouse Mashup & Stem System (TVR-Mashup Studio)
+
+Document Version: 1.0 (MVP -> V2 Baseline)
+Target Platform: Local-First Desktop Application (macOS Apple Silicon primary; cross-platform Electron shell)
+Backend Architecture: Python + FastAPI sidecar with async background worker queue + WebSockets
+Frontend Architecture: Electron + React + TypeScript + Tailwind CSS
+
+================================================================================
+1. INTRODUCTION
+================================================================================
+
+1.1 Purpose
+This SRS defines the functional, non-functional, data, API, and operational
+requirements for a local-first MIDI / Vinahouse Mashup & Stem System. The system
+automates stem separation, BPM/key/chord analysis, harmonic compatibility
+checking for 2-in-1 mashups, chord and off-beat Vinahouse bassline .mid
+generation, non-destructive arrangement, and DAW-ready exports.
+
+1.2 Scope
+In scope:
+- Local audio ingestion and normalization (WAV, MP3, FLAC, M4A).
+- Neural stem separation (Drums, Bass, Vocals, Other) with SHA-256 caching.
+- Musical analysis (BPM, half/double-time ratio detection, key/Camelot,
+  downbeats, chord draft import/editing).
+- MIDI generation for chord progressions and Vinahouse basslines (off-beat/donk
+  patterns, Em vs. G drop anchor presets, sidechain trigger MIDI).
+- 2-in-1 mashup timeline, per-stem time-stretching/pitch-shifting, cue/transition
+  markers, and background render jobs.
+
+Out of scope for MVP:
+- Multi-user cloud collaboration
+- DRM/streaming bypass or automated scraping of protected platforms
+- Real-time VST/AU plugin hosting inside the desktop app
+
+1.3 Definitions & Acronyms
+- BPM: Beats Per Minute (Vinahouse target sweet spot: ~136-145 BPM; half-time
+  tracks like 68 BPM map to 136 BPM at 2x).
+- IPC: Inter-Process Communication between Electron main/renderer and the local
+  FastAPI sidecar.
+- MPS: Apple Metal Performance Shaders for GPU-accelerated inference on Apple
+  Silicon.
+- SHA-256 Cache Key: Content hash of normalized input audio + model/config
+  version used to skip redundant stem runs.
+- VLQ: Variable-Length Quantity used in Standard MIDI File (.mid) encoding.
+
+================================================================================
+2. OVERALL DESCRIPTION
+================================================================================
+
+2.1 Product Perspective
+The system runs as a local sidecar architecture:
+- UI Shell: Electron + React/TypeScript manages drag-and-drop ingestion,
+  waveform/beatgrid inspection, manual overrides, and timeline editing.
+- Backend API: FastAPI (127.0.0.1 ephemeral/configured port) exposes REST
+  endpoints and WebSocket streams for real-time job progress.
+- Worker Layer: Isolated Python worker processes execute CPU/GPU-heavy DSP so
+  the UI never blocks.
+- Persistence: SQLite for library/cache/job metadata; filesystem project bundles
+  (projects/<project_id>/) for raw audio, stems, MIDI, and renders.
+
+2.2 User Classes & Characteristics
+- DJ / Mashup Producer (Primary): Needs fast 2-in-1 harmonic pairing, reliable
+  downbeat nudging, off-beat Vinahouse bass MIDI, and clean stem exports for FL
+  Studio.
+- Technical Builder / Maintainer: Needs deterministic JSON schemas, CLI
+  parity, structured logs, and reproducible cache invalidation.
+
+2.3 Operating Environment
+- Hardware: MacBook Pro (Apple Silicon recommended for MPS acceleration; 16 GB+
+  RAM for multi-stem buffers).
+- Runtime: Python 3.11+, FFmpeg, Rubber Band CLI/library, Node.js (for
+  Electron/React build).
+- Future Cloud Parity: Stateless FastAPI routes and worker contracts allow
+  optional containerization later (swapping SQLite/local queue for
+  PostgreSQL/Redis/Celery only if multi-tenant hosting is ever required).
+
+2.4 Design Constraints & Assumptions
+- Auto-detected BPM and key values are advisory; manual overrides always win.
+- Imported chord sheets (e.g., Chordify exports/screenshots) are treated as
+  editable draft progressions.
+- Time-stretching is applied per stem (never blindly to a stereo master during
+  mashup assembly) to avoid transient smear.
+
+================================================================================
+3. SYSTEM ARCHITECTURE & PROJECT LAYOUT
+================================================================================
+
+tvr-mashup-studio/
++-- desktop/                  # Electron + React + TypeScript UI
++-- backend/
+|   +-- app/
+|   |   +-- api/              # FastAPI routers + WebSocket progress hub
+|   |   +-- core/             # Config, logging, SQLite DB, SHA-256 cache
+|   |   +-- services/
+|   |   |   +-- ingest.py     # FFmpeg normalization & metadata probe
+|   |   |   +-- stems.py      # Demucs / HTDemucs runner
+|   |   |   +-- analysis.py   # BPM, beatgrid, key, chord mapping
+|   |   |   +-- midi_gen.py   # Chord & Vinahouse bassline .mid builder
+|   |   |   +-- dsp.py        # Rubber Band stretch/pitch & mashup bounce
+|   |   +-- workers/          # Multiprocessing / SQLite-backed job queue
+|   |   +-- schemas/          # Pydantic models (Project, Timeline, Job)
+|   +-- tests/
++-- projects/
+    +-- <project_id>/
+        +-- raw/
+        +-- stems/<hash>/
+        +-- midi/
+        +-- renders/
+        +-- project.json
+
+================================================================================
+4. FUNCTIONAL REQUIREMENTS
+================================================================================
+
+4.1 Audio Ingestion & Caching
+- FR-01: System shall accept local audio files (.wav, .mp3, .flac, .m4a) and
+  normalize them to a working PCM format (e.g., 44.1 kHz or 48 kHz WAV) while
+  preserving original metadata.
+- FR-02: System shall compute a SHA-256 content hash per normalized track and
+  reuse cached stems/analyses when model & parameter versions match.
+- FR-03: System shall detect clipping/peak levels and report loudness metrics
+  before DSP processing.
+
+4.2 Stem Separation
+- FR-04: System shall separate tracks into drums, bass, vocals, and other stems
+  using a local neural separator (HTDemucs/Demucs) with MPS/CPU fallback.
+- FR-05: System shall support job cancellation and partial cleanup of temporary
+  artifacts on failure.
+
+4.3 Musical Analysis & 2-in-1 Compatibility
+- FR-06: System shall estimate BPM, beat/downbeat positions, and musical
+  key/Camelot code.
+- FR-07: System shall allow manual overrides for BPM (including 0.5x / 2x
+  half-time/double-time toggles), key, first downbeat offset, and chord
+  progression.
+- FR-08: System shall score 2-in-1 track compatibility based on harmonic
+  relationship (same key, relative major/minor such as G / Em, fifths) and
+  tempo ratio within configurable tolerance.
+
+4.4 MIDI & Vinahouse Bassline Generator
+- FR-09: System shall generate Standard MIDI Files (.mid, Format 0/1, 480 PPQN)
+  for chord progressions with configurable bar duration, octave, and
+  inversions.
+- FR-10: System shall generate Vinahouse bassline .mid files from root notes
+  with modes:
+  - offbeat_donk (syncopated & positions between 4/4 kicks)
+  - drop_anchor_em (anchors drop bar 1 on Em / E2)
+  - drop_anchor_g (anchors drop bar 1 on G / G2 or 8-bar turnaround)
+- FR-11: System shall optionally emit a 4/4 kick/sidechain trigger MIDI track
+  aligned to the project grid.
+
+4.5 Non-Destructive Mashup & Stem Arrangement
+- FR-12: System shall represent 2-in-1 arrangements as a JSON timeline
+  containing track clips, per-stem mute/solo/gain envelopes, transition/cue
+  markers (e.g., Em swap or post-roll switch), and target project BPM.
+- FR-13: System shall apply per-stem time-stretching and pitch-shifting (Rubber
+  Band) without mutating source files.
+- FR-14: System shall support optional vocal stem cleanup presets (high-pass
+  filter, gentle gate/de-bleed) to reduce drum/synth bleed.
+
+4.6 Export & DAW Handoff
+- FR-15: System shall export aligned WAV stems, .mid chord/bass files,
+  project.json, and a stereo preview bounce into a structured bundle folder.
+- FR-16: System shall stream real-time job status, percentage progress, stage
+  labels, and error codes over WebSockets to the UI.
+
+================================================================================
+5. DATA SCHEMAS & API CONTRACT
+================================================================================
+
+5.1 Core JSON Contracts (Pydantic)
+- TrackAnalysis: track_id, sha256, bpm_detected, bpm_override, key_detected,
+  key_override, downbeat_sec, chords[] (bar, beats, symbol, midi_notes).
+- MidiSpec: bpm, ppqn (default 480), bars, chords[], bass_mode (offbeat_donk |
+  drop_anchor_em | drop_anchor_g | root_sustained), bass_octave (default 2),
+  include_sidechain_trigger.
+- MashupTimeline: project_id, target_bpm, tracks[] (track_id,
+  key_shift_semitones, stem_gains, regions[]), markers[] (bar, label, type).
+- JobRecord: job_id, type (ingest | separate | analyze | midi | render),
+  status (queued | running | completed | failed | canceled), progress
+  (0.0-1.0), message, artifacts[].
+
+5.2 FastAPI Endpoints & WebSocket
+- POST /api/v1/tracks/ingest      - Upload/register local audio file
+- POST /api/v1/jobs/separate      - Enqueue stem separation job
+- POST /api/v1/jobs/analyze       - Run/refresh BPM, beatgrid, key, chord draft
+- POST /api/v1/midi/generate      - Generate chord and/or Vinahouse bass .mid
+- POST /api/v1/jobs/render        - Render 2-in-1 preview / DAW export bundle
+- GET  /api/v1/jobs/{job_id}      - Fetch job state and output paths
+- POST /api/v1/jobs/{job_id}/cancel - Request graceful worker termination
+- WS   /api/v1/ws/jobs            - Subscribe to live progress events
+
+================================================================================
+6. NON-FUNCTIONAL REQUIREMENTS
+================================================================================
+
+6.1 Performance
+- NFR-01: UI interactions remain responsive (< 100 ms perceived latency) during
+  background DSP jobs.
+- NFR-02: Cached stem/analysis lookups return in < 500 ms.
+
+6.2 Reliability & Determinism
+- NFR-03: MIDI generation and SHA-256 cache keys are deterministic for
+  identical inputs and configs.
+- NFR-04: Atomic file writes (temp file + rename) protect project.json and
+  exported .mid/.wav artifacts against corruption on crash.
+
+6.3 Security & Privacy
+- NFR-05: FastAPI sidecar binds strictly to 127.0.0.1 with a per-session auth
+  token/header passed by Electron IPC.
+- NFR-06: Path traversal checks enforce all reads/writes stay within
+  configured library and project roots.
+
+6.4 Maintainability & Observability
+- NFR-07: Structured JSON logs with job_id and track_id correlation; rotating
+  log files under the app data directory.
+
+================================================================================
+7. PHASED DELIVERY & ACCEPTANCE CRITERIA
+================================================================================
+
+- Phase 1 (MVP - CLI + Core API): Ingest, Demucs caching, BPM/key display,
+  chord + Em/G Vinahouse bass .mid export, WAV stems.
+  Exit Criteria: Two tracks separate, cache hit on re-run, valid .mid opens
+  cleanly in FL Studio Piano Roll.
+- Phase 2 (V1 - Local Workbench): Electron UI, downbeat nudge, 2-in-1
+  compatibility score, non-destructive timeline, preview bounce.
+  Exit Criteria: End-to-end 2-in-1 mashup rendered with WebSocket progress &
+  cancel support.
+- Phase 3 (V2 - DAW Polish): Library indexing, vocal bleed presets, sidechain
+  trigger MIDI, export bundles.
+  Exit Criteria: Batch bundle exports aligned stems + MIDI + project.json
+  with zero corrupt writes.
+
+================================================================================
+8. RISKS & MITIGATIONS
+================================================================================
+
+- Transient smear / flamming on mashups: Stretch per stem and snap downbeats
+  before bouncing; keep original unstretched stems untouched.
+- Auto-key/BPM errors on ballads or half-time tracks: Require explicit UI
+  confirmation/override controls before locking mashup pitch shifts.
+- Heavy RAM/VRAM spikes during concurrent jobs: Enforce a concurrency cap
+  (default 1 stem job at a time) in the worker queue.
