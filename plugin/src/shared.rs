@@ -154,8 +154,10 @@ mod tests {
     fn swapping_never_frees_a_bundle_in_use() {
         let shared = Shared::new();
         shared.publish(fake(100.0));
+        let started = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let reader = {
             let shared = shared.clone();
+            let started = started.clone();
             std::thread::spawn(move || {
                 let mut reads = 0u64;
                 while !shared.stop.load(Ordering::Relaxed) {
@@ -166,12 +168,17 @@ mod tests {
                         assert_eq!(b.duration_sec, b.target_bpm * 2.0, "read a freed or torn bundle");
                     }
                     reads += 1;
+                    started.store(true, Ordering::SeqCst);
                     drop(_g);
                     std::thread::sleep(Duration::from_micros(100)); // a real audio thread idles between blocks
                 }
                 reads
             })
         };
+        // Don't start swapping until the reader is really running, or it may never read at all.
+        while !started.load(Ordering::SeqCst) {
+            std::thread::sleep(Duration::from_millis(1));
+        }
         for i in 0..500 {
             shared.publish(fake(101.0 + i as f64));
         }

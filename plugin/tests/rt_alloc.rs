@@ -1,6 +1,7 @@
 //! The audio thread must not allocate. The stretcher is C++, so Rust's allocator can't see it;
 //! this counts libc malloc calls instead. Run with `tools/rt_alloc_check.sh` (macOS).
 
+#![cfg(target_os = "macos")]
 use std::ffi::{c_char, c_void};
 
 use tvr_mashup_player::bundle::Lane;
