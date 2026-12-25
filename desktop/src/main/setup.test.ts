@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { ensureEnv, findPython, installStems, isSupported, parsePythonVersion, pipArgs, pythonCandidates, Runner, SetupError, venvPython } from './setup'
+import { ensureEnv, findPython, installStems, isSupported, parsePythonVersion, pipArgs, pythonCandidates, pythonInstallerUrl, Runner, SetupError, venvPython } from './setup'
 
 let dir: string
 beforeEach(() => {
@@ -53,6 +53,31 @@ describe('python discovery', () => {
     expect(c[0]).toBe('C:\\mine\\python.exe')
     expect(c[1]).toBe(join('/u/AppData/Local', 'Programs', 'Python', 'Python313', 'python.exe'))
     expect(c.some((x) => x.includes('homebrew'))).toBe(false)
+  })
+  it('on Windows also tries the py launcher and PATH, and runs bare names without a file check', async () => {
+    const c = pythonCandidates({}, 'win32')
+    expect(c.slice(-2)).toEqual(['py', 'python'])
+    expect(await findPython(['py'], async (_c, _a, onLine) => { onLine('Python 3.12.1'); return { code: 0, tail: '' } })).toBe('py')
+  })
+  it('on Windows with no Python, downloads and silently installs one, then builds the venv with it', async () => {
+    const ud = join(dir, 'ud'), own = join(ud, 'python', 'python.exe')
+    const calls: string[][] = []
+    const run: Runner = async (cmd, args, onLine) => {
+      calls.push([cmd, ...args])
+      if (cmd.endsWith('python-installer.exe')) { mkdirSync(join(ud, 'python'), { recursive: true }); writeFileSync(own, '') }
+      if (args[0] === '--version') { onLine('Python 3.12.8'); return { code: 0, tail: '' } }
+      if (args[1] === 'venv') { mkdirSync(join(args[2], 'Scripts'), { recursive: true }); writeFileSync(join(args[2], 'Scripts', 'python.exe'), '') }
+      return { code: 0, tail: '' }
+    }
+    const urls: string[] = []
+    await ensureEnv(opts(run, { platform: 'win32', candidates: [], download: async (u: string, d: string) => { urls.push(u); writeFileSync(d, '') } }))
+    expect(urls).toEqual([pythonInstallerUrl()])
+    expect(calls.find((c) => c[0].endsWith('python-installer.exe'))).toContain(`TargetDir=${join(ud, 'python')}`)
+    expect(calls.some((c) => c[0] === own && c[1] === '-m' && c[2] === 'venv')).toBe(true)
+  })
+  it('reports a failed Python download with the manual fallback', async () => {
+    const download = async () => { throw new Error('offline') }
+    await expect(ensureEnv(opts(fake().run, { platform: 'win32', candidates: [], download }))).rejects.toThrow(/offline[\s\S]*python\.org/)
   })
   it('names the right way to install Python per platform', async () => {
     await expect(ensureEnv(opts(fake().run, { platform: 'win32', candidates: [] }))).rejects.toThrow(/python\.org/)

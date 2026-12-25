@@ -30,6 +30,12 @@ const run: Runner = (cmd, args, onLine) => new Promise((res) => {
   p.on('close', (code) => res({ code: code ?? 1, tail: tail.trim() }))
 })
 
+async function downloadFile(url: string, dest: string): Promise<void> {
+  const res = await fetch(url)
+  if (!res.ok || !res.body) throw new Error(`HTTP ${res.status} from ${url}`)
+  writeFileSync(dest, Buffer.from(await res.arrayBuffer()))
+}
+
 /** A Finder-launched app does not inherit the shell PATH, so Homebrew's ffmpeg / rubberband would not be found. */
 function guiEnv(): NodeJS.ProcessEnv {
   if (process.platform !== 'darwin') return process.env
@@ -77,7 +83,7 @@ function startSidecar(): Promise<SidecarInfo> {
     if (app.isPackaged) {
       setupPhase = 'running'
       try {
-        py = await ensureEnv({ userData: app.getPath('userData'), backendDir: backend, env: process.env, run, log: logSetup })
+        py = await ensureEnv({ userData: app.getPath('userData'), backendDir: backend, env: process.env, run, log: logSetup, download: process.platform === 'win32' ? downloadFile : undefined })
         setupPhase = 'done'
       } catch (e) {
         setupPhase = 'error'
