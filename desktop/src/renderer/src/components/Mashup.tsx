@@ -304,17 +304,20 @@ export function Mashup(): JSX.Element {
 
   return (
     <div className="space-y-3">
-      <div className="card grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto_auto_auto] gap-3 items-end">
+      <div className="card space-y-3">
+      <div className="grid grid-cols-1 min-[900px]:grid-cols-2 gap-3">
         {[0, 1].map((i) => (
-          <label key={i} className="space-y-1"><div className="label">Track {i === 0 ? 'A (base)' : 'B'}</div>
+          <label key={i} className="space-y-1 min-w-0 block"><div className="label">Track {i === 0 ? 'A (base)' : 'B'}</div>
             <Select className="w-full" aria-label={i === 0 ? 'Track A' : 'Track B'} value={ids[i]}
               onChange={(v) => setIds((p) => (i === 0 ? [v, p[1]] : [p[0], v]))}
               options={[{ value: '', label: '— choose —' },
                 ...tracks.map((t) => ({ value: t.track_id, label: `${t.title} ${t.analysis?.bpm ? `· ${t.analysis.bpm}` : ''} ${t.analysis?.key ?? ''}`.trim() }))]} /></label>
         ))}
-        <label className="space-y-1"><div className="label">Target BPM</div>
-          <input type="number" className="w-full lg:w-24" value={target} onChange={(e) => setTarget(+e.target.value)} /></label>
-        <label className="space-y-1"><div className="label">Vocal cleanup</div>
+      </div>
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <label className="space-y-1 block"><div className="label">Target BPM</div>
+          <input type="number" className="w-24" value={target} onChange={(e) => setTarget(+e.target.value)} /></label>
+        <label className="space-y-1 block"><div className="label">Vocal cleanup</div>
           <Select aria-label="Vocal cleanup" value={cleanup} onChange={setCleanup} className="min-w-[8rem]"
             options={[{ value: 'none', label: 'Off' }, { value: 'light', label: 'Light' }, { value: 'heavy', label: 'Heavy' },
               { value: 'spectral', label: 'Spectral de-bleed' }, { value: 'denoise', label: 'Noise reduction' }, { value: 'dereverb', label: 'De-reverb' }]} /></label>
@@ -322,12 +325,13 @@ export function Mashup(): JSX.Element {
         <label className="flex items-center gap-1.5 self-center" title="Bring both tracks to the same integrated loudness before mixing (±12 dB max)">
           <input type="checkbox" checked={match} onChange={(e) => change((d) => ({ ...d, match: e.target.checked }))} />Match loudness
         </label>
-        {compat ? (
-          <div className="text-center px-3">
+        {compat && (
+          <div className="text-center px-3 ml-auto">
             <div className={`text-3xl font-semibold ${compat.compatible ? 'text-ok' : 'text-hot'}`}>{Math.round(compat.score * 100)}</div>
             <div className="label">compat</div>
           </div>
-        ) : <div />}
+        )}
+      </div>
       </div>
 
       {compat && (

@@ -27,7 +27,7 @@ export function ProgressionPicker({ keyName, onPick }: { keyName: string | null;
             <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />Also show the other mode, transposed to {keyName}
           </label>
           {failed && <div role="alert" className="text-[12px] text-hot">Could not load the progression library.</div>}
-          <ul className="grid grid-cols-1 md:grid-cols-2 gap-1.5 max-h-56 overflow-y-auto" aria-label={`Progressions in ${keyName}`}>
+          <ul className="grid grid-cols-1 min-[900px]:grid-cols-2 gap-1.5 max-h-56 overflow-y-auto" aria-label={`Progressions in ${keyName}`}>
             {items.map((p) => (
               <li key={p.id}>
                 <button className="w-full text-left !py-1" title={p.desc} onClick={() => { onPick(p.chords); setOpen(false) }}>

@@ -6,7 +6,7 @@
  * is a separate, optional install. All process spawning goes through an injected runner so the flow is testable.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
-import { dirname, join } from 'path'
+import { dirname, isAbsolute, join } from 'path'
 
 export type Runner = (cmd: string, args: string[], onLine: (line: string) => void) => Promise<{ code: number; tail: string }>
 
@@ -26,7 +26,8 @@ export function pythonCandidates(env: NodeJS.ProcessEnv, platform: NodeJS.Platfo
   if (platform === 'win32') {
     // The python.org installer's default locations. The WindowsApps "python.exe" is a Store stub, so it is skipped.
     const roots = [env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'Programs', 'Python'), env.ProgramFiles, env['ProgramFiles(x86)']].filter(Boolean) as string[]
-    return [...mine, ...roots.flatMap((r) => ['313', '312', '311'].map((v) => join(r, `Python${v}`, 'python.exe')))]
+    // Bare names last: the `py` launcher and anything on PATH (a Store stub fails `--version` and is skipped).
+    return [...mine, ...roots.flatMap((r) => ['313', '312', '311'].map((v) => join(r, `Python${v}`, 'python.exe'))), 'py', 'python']
   }
   const names = ['python3.13', 'python3.12', 'python3.11', 'python3']
   const dirs = ['/opt/homebrew/bin', '/usr/local/bin', '/Library/Frameworks/Python.framework/Versions/Current/bin', '/usr/bin']
@@ -38,13 +39,17 @@ const installHint = (platform: NodeJS.Platform): string =>
 
 export async function findPython(candidates: string[], run: Runner, exists: (p: string) => boolean = existsSync): Promise<string | null> {
   for (const c of candidates) {
-    if (!exists(c)) continue
+    if (isAbsolute(c) && !exists(c)) continue
     let out = ''
     const r = await run(c, ['--version'], (l) => { out += l })
     if (r.code === 0 && isSupported(parsePythonVersion(out || r.tail))) return c
   }
   return null
 }
+
+export const PYTHON_VERSION = '3.12.8'
+export const pythonInstallerUrl = (arch: string = process.arch): string =>
+  `https://www.python.org/ftp/python/${PYTHON_VERSION}/python-${PYTHON_VERSION}-${arch === 'arm64' ? 'arm64' : 'amd64'}.exe`
 
 export const venvPython = (venvDir: string, platform: NodeJS.Platform = process.platform): string =>
   platform === 'win32' ? join(venvDir, 'Scripts', 'python.exe') : join(venvDir, 'bin', 'python')
@@ -66,9 +71,24 @@ export interface SetupOptions {
   log: (line: string) => void
   platform?: NodeJS.Platform
   candidates?: string[]
+  /** Windows only: fetches a URL to a file. When set, a missing Python is installed instead of reported. */
+  download?: (url: string, dest: string) => Promise<void>
 }
 
 const marker = (venv: string, name: string): string => join(venv, name)
+
+/** Windows: download the python.org installer and run it per-user and silent (no admin, no PATH changes). */
+async function installPython(o: SetupOptions, target: string): Promise<void> {
+  const exe = join(o.userData, 'python-installer.exe')
+  mkdirSync(o.userData, { recursive: true })
+  o.log(`Python was not found. Downloading Python ${PYTHON_VERSION}…`)
+  try { await o.download!(pythonInstallerUrl(), exe) } catch (e) {
+    throw new SetupError(`Could not download Python: ${(e as Error).message}. Install it manually (${installHint('win32')}) and reopen the app.`)
+  }
+  o.log('Installing Python (one-time)…')
+  const r = await o.run(exe, ['/quiet', 'InstallAllUsers=0', 'PrependPath=0', 'Include_launcher=0', 'Include_test=0', 'Include_doc=0', 'Shortcuts=0', `TargetDir=${dirname(target)}`], o.log)
+  if (r.code !== 0) throw new SetupError(`Installing Python failed: ${r.tail}`)
+}
 
 /** Returns the interpreter that should run the backend, creating and populating the venv on the first launch. */
 export async function ensureEnv(o: SetupOptions): Promise<string> {
@@ -79,7 +99,14 @@ export async function ensureEnv(o: SetupOptions): Promise<string> {
   if (existsSync(py) && existsSync(ready)) return py
 
   if (!existsSync(py)) {
-    const sys = await findPython(o.candidates ?? pythonCandidates(o.env, o.platform), o.run)
+    const platform = o.platform ?? process.platform
+    const own = join(o.userData, 'python', 'python.exe') // where installPython puts it
+    const cands = [...(o.candidates ?? pythonCandidates(o.env, o.platform)), ...(platform === 'win32' ? [own] : [])]
+    let sys = await findPython(cands, o.run)
+    if (!sys && platform === 'win32' && o.download) {
+      await installPython(o, own)
+      sys = await findPython([own], o.run)
+    }
     if (!sys) {
       throw new SetupError(`Python ${MIN_PYTHON.join('.')} or newer is required. Install it (${installHint(o.platform ?? process.platform)}) and reopen the app.`)
     }
